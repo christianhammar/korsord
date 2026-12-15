@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Test B</title>
+<meta name="claude:search" content="Ett korsordsspel för barn på svenska och franska, gjort för iPad. Man väljer språk och tema (djur, mat, skolan, natur, sport), fyller i ord med ett stort tangentbord på skärmen och får stjärnor. Det finns också ett glosläge där svenska ord ska skrivas på franska. Ledtrådar och ord läses upp med enhetens inbyggda röster, som går att välja. Fungerar i Safari på iPad. Liknar ett barnkorsord eller mots croisés med bildledtrådar.">
+<script>window.onerror=function(m,s,l){var d=document.getElementById('err')||document.createElement('div');d.id='err';d.style.cssText='position:fixed;left:8px;right:8px;bottom:8px;z-index:99;background:#fff;color:#b00020;border:2px solid #b00020;border-radius:10px;padding:10px;font:14px system-ui';d.textContent='Fel: '+m+' (rad '+l+')';(document.body||document.documentElement).appendChild(d)};</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;
+--bg:#ff7350;--panel:#fff6ec;--ink:#22163a;--soft:#6b5a7e;--key:#fff;--keyink:#22163a;
+--cell:#fff;--cellink:#22163a;--line:#22163a;--sel:#ffd23f;--word:#ffefb0;--ok:#2bb673;--okbg:#d5f5e4;--bad:#ff3b5c;--acc:#4a2fbd}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#2a1838;--panel:#3b2850;--ink:#fbf3ff;--soft:#cbb8dd;--key:#57436d;--keyink:#fff}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#2a1838;--panel:#3b2850;--ink:#fbf3ff;--soft:#cbb8dd;--key:#57436d;--keyink:#fff}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:17px/1.45 Nunito,system-ui,sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none;touch-action:manipulation}
+h1,h2,h3{font-family:Fredoka,Nunito,sans-serif;margin:0;line-height:1.05}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;touch-action:manipulation}
+button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+svg.i{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.view{position:absolute;inset:0;display:none;flex-direction:column}
+.view.on{display:flex}
+
+/* HOME */
+#home{overflow-y:auto;padding:max(24px,env(safe-area-inset-top)) max(16px,4vw) 40px}
+.wrap{max-width:1100px;width:100%;margin:0 auto}
+.tiles{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 18px}
+.tiles span{width:clamp(40px,7vw,64px);aspect-ratio:1;background:var(--cell);color:var(--cellink);border:3px solid var(--line);border-radius:8px;display:grid;place-items:center;font:700 clamp(24px,4.4vw,40px) Fredoka,sans-serif;box-shadow:0 5px 0 var(--line);position:relative}
+.tiles span:first-child::before{content:"1";position:absolute;left:4px;top:1px;font-size:13px;font-family:Nunito}
+.tiles span.gap{background:none;border:0;box-shadow:none;width:14px}
+.lead{font-size:19px;font-weight:700;margin:0 0 22px;max-width:640px}
+.langs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:30px}
+.lang{background:var(--panel);border-radius:18px;padding:16px;text-align:left;border:3px solid transparent;box-shadow:0 5px 0 rgba(0,0,0,.18)}
+.lang b{display:block;font:600 24px Fredoka,sans-serif}
+.lang small{color:var(--soft);font-weight:700;font-size:15px}
+.lang[aria-pressed=true]{border-color:var(--line);background:var(--sel);color:#22163a}
+.lang[aria-pressed=true] small{color:#4b3b2a}
+.flag{display:inline-flex;height:22px;border-radius:4px;overflow:hidden;vertical-align:-3px;margin-right:6px;border:1.5px solid rgba(0,0,0,.25)}
+.themes{display:grid;grid-template-columns:repeat(auto-fill,minmax(196px,1fr));gap:14px}
+.theme{background:var(--panel);border-radius:22px;padding:18px;box-shadow:0 6px 0 rgba(0,0,0,.18)}
+.theme .em{font-size:54px;line-height:1}
+.theme h3{font-size:26px;margin:8px 0 12px}
+.pz{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.pz button{background:var(--key);color:var(--keyink);border-radius:14px;min-height:64px;font:700 20px Fredoka,sans-serif;box-shadow:0 4px 0 rgba(0,0,0,.2);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+.pz button.done{background:var(--okbg);color:#145c3a}
+.st{font-size:14px;letter-spacing:1px;color:#e0a000}
+.pz button.done .st{color:#e08a00}
+.total{font:600 20px Fredoka,sans-serif;margin:0 0 14px}
+
+/* PLAY */
+#play{padding-top:env(safe-area-inset-top)}
+header{display:flex;align-items:center;gap:10px;padding:10px max(12px,2vw)}
+header h2{font-size:clamp(20px,3vw,28px);flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ib{width:48px;height:48px;border-radius:14px;background:var(--panel);display:grid;place-items:center;box-shadow:0 4px 0 rgba(0,0,0,.18);flex:none}
+.prog{font:600 18px Fredoka,sans-serif;background:var(--panel);padding:10px 14px;border-radius:14px;white-space:nowrap}
+.cluebar{margin:0 max(12px,2vw);background:var(--panel);border-radius:18px;padding:10px 12px;display:flex;align-items:center;gap:12px;box-shadow:0 5px 0 rgba(0,0,0,.18)}
+.cluebar .em{font-size:clamp(38px,6vw,54px);line-height:1;flex:none}
+.cluebar .tx{flex:1}
+.cluebar .sub{font-size:14px;color:var(--soft);font-weight:800}
+.cluebar .main{font:600 clamp(20px,3vw,28px)/1.15 Fredoka,sans-serif}
+.mid{flex:1;display:flex;gap:14px;padding:12px max(12px,2vw);min-height:0}
+.boardwrap{flex:1;display:grid;place-items:center;min-height:0;min-width:0}
+.board{display:grid;gap:0;grid-template-columns:repeat(var(--w),var(--s));grid-auto-rows:var(--s)}
+.c{position:relative;background:var(--cell);color:var(--cellink);border:2px solid var(--line);margin:-1px;display:grid;place-items:center;font:700 calc(var(--s)*.58) Fredoka,sans-serif;cursor:pointer;transition:background .15s}
+.c.x{visibility:hidden}
+.c i{position:absolute;left:3px;top:0;font:800 calc(var(--s)*.24) Nunito,sans-serif;font-style:normal;color:#5a4a6e}
+.c.w{background:var(--word)}
+.c.cur{background:var(--sel)}
+.c.ok{background:var(--okbg);color:#14744a}
+.c.ok.cur{background:#a8ecc8}
+.c.rev{color:var(--acc)}
+.c.bad{background:#ffd0d8;color:var(--bad);animation:shake .4s}
+.c.pop{animation:pop .45s}
+@keyframes shake{25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
+@keyframes pop{40%{transform:scale(1.15)}}
+.list{width:300px;flex:none;background:var(--panel);border-radius:18px;padding:12px;overflow-y:auto;display:none;box-shadow:0 5px 0 rgba(0,0,0,.18)}
+@media (min-width:980px) and (orientation:landscape){.list{display:block}}
+.list h3{font-size:20px;margin:6px 4px 6px}
+.list button{display:flex;gap:8px;width:100%;text-align:left;padding:8px;border-radius:10px;font-weight:700;font-size:16px;align-items:center}
+.list button b{min-width:22px}
+.list button.on{background:var(--sel);color:#22163a}
+.list button.ok{color:var(--ok);text-decoration:line-through}
+.tools{display:flex;gap:10px;justify-content:center;padding:0 12px 10px}
+.tool{display:flex;align-items:center;gap:8px;background:var(--panel);border-radius:14px;padding:10px 18px;min-height:48px;font-weight:800;box-shadow:0 4px 0 rgba(0,0,0,.18)}
+.kb{background:var(--panel);padding:10px 6px max(10px,env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:8px;align-items:center}
+.row{display:flex;gap:6px;width:100%;max-width:820px;justify-content:center}
+.k{flex:1;max-width:68px;height:clamp(50px,7vh,62px);background:var(--key);color:var(--keyink);border-radius:10px;font:600 clamp(20px,3vw,28px) Fredoka,sans-serif;box-shadow:0 4px 0 rgba(0,0,0,.22)}
+.k:active{transform:translateY(3px);box-shadow:0 1px 0 rgba(0,0,0,.22)}
+.k.del{max-width:110px;flex:1.6;display:grid;place-items:center;background:#ffd8cc;color:#22163a}
+
+/* DONE */
+#done,#vset{position:absolute;inset:0;background:rgba(30,15,45,.55);display:none;place-items:center;padding:16px;z-index:5}
+#done.on,#vset.on{display:grid}
+.bar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.bar .total{margin:0}
+.vcard{text-align:left}.vcard h2{font-size:36px;margin-bottom:6px}
+.vtip{color:var(--soft);font-weight:700;margin:0 0 12px}
+.vtip summary{cursor:pointer;color:var(--ink);min-height:44px;display:flex;align-items:center}
+.vtip p{margin:4px 0 0}
+.vrow{margin:0 0 14px}.vrow label{display:block;font:600 19px Fredoka,sans-serif;margin-bottom:6px}
+.vsel{display:flex;gap:8px;align-items:center}
+.vsel select{flex:1;font:700 16px Nunito,sans-serif;min-height:48px;border-radius:12px;border:2px solid var(--line);padding:0 10px;background:var(--key);color:var(--keyink)}
+.vsel input{flex:1;accent-color:var(--acc);height:44px}
+.vsel span{font-weight:700;font-size:14px;color:var(--soft)}
+.vsel .none{flex:1;color:var(--bad)}
+.card{background:var(--panel);border-radius:26px;padding:24px;max-width:520px;width:100%;max-height:92%;overflow-y:auto;text-align:center;box-shadow:0 8px 0 rgba(0,0,0,.25)}
+.card h2{font-size:44px}
+.stars{display:flex;justify-content:center;gap:8px;margin:14px 0}
+.stars svg{width:64px;height:64px}
+.learn{text-align:left;margin:10px 0 16px;display:grid;gap:6px}
+.learn div{display:flex;align-items:center;gap:10px;background:var(--bg);color:#22163a;border-radius:12px;padding:6px 10px;font-weight:800}
+:root[data-theme=dark] .learn div{color:#fff}
+.learn .e{font-size:28px}
+.learn .w{flex:1;font:600 22px Fredoka,sans-serif}
+.learn button{width:44px;height:44px;display:grid;place-items:center}
+.big{display:block;width:100%;background:var(--sel);color:#22163a;border:3px solid var(--line);border-radius:16px;padding:14px;font:600 22px Fredoka,sans-serif;box-shadow:0 5px 0 var(--line);margin-top:10px}
+.big.alt{background:var(--key);color:var(--keyink)}
+#toast{position:absolute;left:50%;top:84px;transform:translateX(-50%);background:#22163a;color:#fff;padding:10px 18px;border-radius:14px;font-weight:800;opacity:0;transition:opacity .2s;pointer-events:none;z-index:6}
+#toast.on{opacity:1}
+canvas#fx{position:absolute;inset:0;pointer-events:none;z-index:7}
+@media (max-width:620px){.langs{grid-template-columns:1fr}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<section id="home" class="view on">
+  <div class="wrap">
+    <div class="tiles" id="logo"></div>
+    <p class="lead" id="lead">Välj språk, välj ett tema och lös korsorden. Ju färre ledtrådar du tar, desto fler stjärnor!</p>
+    <div class="langs" id="langs"></div>
+    <div class="bar"><p class="total" id="total"></p>
+      <button class="tool" id="vbtn"><svg class="i" viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.5 8.5a5 5 0 010 7M19 6a8.5 8.5 0 010 12"/></svg>Uppläsning</button></div>
+    <div class="themes" id="themes"></div>
+  </div>
+</section>
+
+<section id="play" class="view">
+  <header>
+    <button class="ib" id="back" aria-label="Tillbaka"><svg class="i" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <h2 id="ptitle"></h2>
+    <span class="prog" id="prog"></span>
+  </header>
+  <div class="cluebar">
+    <button class="ib" id="prev" aria-label="Föregående ord"><svg class="i" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <span class="em" id="cem"></span>
+    <div class="tx"><div class="sub" id="csub"></div><div class="main" id="cmain"></div></div>
+    <button class="ib" id="say" aria-label="Läs upp"><svg class="i" viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.5 8.5a5 5 0 010 7M19 6a8.5 8.5 0 010 12"/></svg></button>
+    <button class="ib" id="next" aria-label="Nästa ord"><svg class="i" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+  </div>
+  <div class="mid">
+    <div class="boardwrap" id="bw"><div class="board" id="board"></div></div>
+    <div class="list" id="list"></div>
+  </div>
+  <div class="tools">
+    <button class="tool" id="hint"><svg class="i" viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M12 3a6 6 0 00-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0012 3z"/></svg><span id="hintl"></span></button>
+    <button class="tool" id="check"><svg class="i" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7"/></svg><span id="checkl"></span></button>
+  </div>
+  <div class="kb" id="kb"></div>
+</section>
+
+<div id="done"><div class="card">
+  <h2 id="dtitle"></h2>
+  <div class="stars" id="dstars"></div>
+  <p id="dtext" style="font-weight:800;margin:0"></p>
+  <div class="learn" id="dlearn"></div>
+  <button class="big" id="dnext"></button>
+  <button class="big alt" id="dhome"></button>
+</div></div>
+<div id="vset"><div class="card vcard">
+  <h2>Uppläsning</h2>
+  <p class="vtip">Appen använder iPadens egna röster. Den väljer automatiskt den bästa som finns, men du kan byta här.</p>
+  <div id="vlist"></div>
+  <div class="vrow"><label for="vrate">Hastighet</label><div class="vsel"><span>Långsam</span><input type="range" id="vrate" min="0.6" max="1.2" step="0.05"><span>Snabb</span></div></div>
+  <details class="vtip"><summary>Få bättre röster på iPaden</summary>
+    <p>Öppna <b>Inställningar → Hjälpmedel → Uppläst innehåll → Röster</b>. Välj <b>Svenska</b> och ladda ner en röst märkt <i>Förbättrad</i> eller <i>Premium</i> (till exempel Alva). Gör samma sak under <b>Franska (Frankrike)</b> (till exempel Thomas eller Audrey). Stäng sedan appen helt och öppna den igen, så syns de nya rösterna här.</p>
+  </details>
+  <button class="big" id="vclose">Klar</button>
+</div></div>
+<div id="toast"></div>
+<canvas id="fx"></canvas>
+
+<script>document.getElementById("lead").textContent="TEST B: utan JavaScript"</script>
+</body>
+</html>
