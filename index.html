@@ -5,15 +5,16 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>Korsord för barn</title>
-<meta name="claude:search" content="Ett korsordsspel för barn på svenska och franska, gjort för iPad. Man väljer språk och tema (djur, mat, skolan, natur, sport), fyller i ord med ett stort tangentbord på skärmen och får stjärnor. Det finns också ett glosläge där svenska ord ska skrivas på franska. Ledtrådar och ord läses upp med enhetens inbyggda röster, som går att välja. Liknar ett barnkorsord eller mots croisés med bildledtrådar.">
+<meta name="claude:search" content="Ett korsordsspel för barn på svenska och franska, gjort för iPad. Man väljer språk och tema (djur, mat, skolan, natur, sport), fyller i ord med ett stort tangentbord på skärmen och får stjärnor. Det finns också ett glosläge där svenska ord ska skrivas på franska. Ledtrådar och ord läses upp med enhetens inbyggda röster, som går att välja. Fungerar i Safari på iPad. Liknar ett barnkorsord eller mots croisés med bildledtrådar.">
+<script>window.onerror=function(m,s,l){var d=document.getElementById('err')||document.createElement('div');d.id='err';d.style.cssText='position:fixed;left:8px;right:8px;bottom:8px;z-index:99;background:#fff;color:#b00020;border:2px solid #b00020;border-radius:10px;padding:10px;font:14px system-ui';d.textContent='Fel: '+m+' (rad '+l+')';(document.body||document.documentElement).appendChild(d)};</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;
---bg:light-dark(#ff7350,#2a1838);--panel:light-dark(#fff6ec,#3b2850);--ink:light-dark(#22163a,#fbf3ff);
---soft:light-dark(#6b5a7e,#cbb8dd);--key:light-dark(#fff,#57436d);--keyink:light-dark(#22163a,#fff);
+:root{color-scheme:light;
+--bg:#ff7350;--panel:#fff6ec;--ink:#22163a;--soft:#6b5a7e;--key:#fff;--keyink:#22163a;
 --cell:#fff;--cellink:#22163a;--line:#22163a;--sel:#ffd23f;--word:#ffefb0;--ok:#2bb673;--okbg:#d5f5e4;--bad:#ff3b5c;--acc:#4a2fbd}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#2a1838;--panel:#3b2850;--ink:#fbf3ff;--soft:#cbb8dd;--key:#57436d;--keyink:#fff}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#2a1838;--panel:#3b2850;--ink:#fbf3ff;--soft:#cbb8dd;--key:#57436d;--keyink:#fff}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html,body{height:100%;margin:0}
 body{background:var(--bg);color:var(--ink);font:17px/1.45 Nunito,system-ui,sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none;touch-action:manipulation}
@@ -413,7 +414,11 @@ const jingle=n=>n.forEach((f,i)=>tone(f,i*.11,.3));
 /* Enhetens inbyggda röster (på iPad: iOS-rösterna, t.ex. Alva och Thomas) */
 const SS=window.speechSynthesis;
 let voices=[];
-const loadVoices=()=>{try{voices=SS?SS.getVoices():[]}catch(e){voices=[]}if($('vset')?.classList.contains('on'))renderVoices()};
+/* Rösterna hämtas först vid behov (aldrig i en händelseloop): iOS Safari kan annars krascha */
+const loadVoices=()=>{try{const v=SS?SS.getVoices():[];if(v&&v.length)voices=v}catch(e){}};
+let vHooked=false;
+const hookVoices=()=>{if(vHooked||!SS)return;vHooked=true;
+ SS.onvoiceschanged=()=>{SS.onvoiceschanged=null;loadVoices();if($('vset').classList.contains('on'))renderVoices()}};
 const vlang=v=>v.lang.replace('_','-').toLowerCase();
 const voicesFor=l=>voices.filter(v=>vlang(v).startsWith(l));
 const quality=v=>{const s=(v.voiceURI+' '+v.name).toLowerCase();return /premium/.test(s)?'Premium':/enhanced|förbättrad|améliorée/.test(s)?'Förbättrad':''};
@@ -423,7 +428,7 @@ const vscore=(v,l)=>{const q=quality(v),n=v.name.toLowerCase(),i=PREF[l].findInd
  return (q==='Premium'?40:q?30:0)+(i>=0?20-i:0)+(vlang(v)===(l==='sv'?'sv-se':'fr-fr')?10:0)+(v.localService?5:0)-(/compact/i.test(v.voiceURI)?5:0)-(NOVELTY.test(v.name)?50:0)};
 const pickVoice=l=>{const list=voicesFor(l),saved=store.get('kx-voice-'+l,'');
  return list.find(v=>v.voiceURI===saved)||list.slice().sort((a,b)=>vscore(b,l)-vscore(a,l))[0]||null};
-const speak=(text,lang)=>{try{if(!SS)return;if(!voices.length)loadVoices();SS.cancel();
+const speak=(text,lang)=>{try{if(!SS)return;hookVoices();if(!voices.length)loadVoices();SS.cancel();
  const u=new SpeechSynthesisUtterance(text.replace('…','...'));u.lang=lang;u.rate=store.get('kx-rate',.9);
  const v=pickVoice(lang.slice(0,2));if(v)u.voice=v;SS.speak(u)}catch(e){}};
 
@@ -579,7 +584,6 @@ document.addEventListener('keydown',e=>{
  else if(e.key==='Backspace'){e.preventDefault();del()}
  else if(e.key==='Tab'||e.key==='Enter'){e.preventDefault();stepWord(e.shiftKey?-1:1)}
 });
-if(SS){loadVoices();SS.addEventListener?.('voiceschanged',loadVoices)}
 
 /* ---------- röstinställningar ---------- */
 const SAMPLE={sv:'Hej! Jag läser upp ledtrådarna.',fr:'Bonjour ! Je lis les indices.'};
@@ -593,7 +597,7 @@ function renderVoices(){
    <button class="tool" data-test="${l}" data-code="${code}">Testa</button></div></div>`}).join('');
  $('vrate').value=store.get('kx-rate',.9);
 }
-$('vbtn').addEventListener('click',()=>{loadVoices();renderVoices();$('vset').classList.add('on')});
+$('vbtn').addEventListener('click',()=>{hookVoices();loadVoices();renderVoices();$('vset').classList.add('on')});
 $('vclose').addEventListener('click',()=>$('vset').classList.remove('on'));
 $('vlist').addEventListener('change',e=>{const s=e.target.closest('select');if(!s)return;store.set('kx-voice-'+s.dataset.l,s.value);speak(SAMPLE[s.dataset.l],s.dataset.l==='sv'?'sv-SE':'fr-FR')});
 $('vlist').addEventListener('click',e=>{const b=e.target.closest('[data-test]');if(b)speak(SAMPLE[b.dataset.test],b.dataset.code)});
