@@ -39,6 +39,16 @@ svg.i{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2.4;stro
 .lang small{color:var(--soft);font-weight:700;font-size:15px}
 .lang[aria-pressed=true]{border-color:var(--line);background:var(--sel);color:#22163a}
 .lang[aria-pressed=true] small{color:#4b3b2a}
+.lvh{font-size:22px;margin:0 0 10px}
+.levels{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:28px}
+.lv{background:var(--panel);border-radius:16px;padding:12px 14px;text-align:left;border:3px solid transparent;box-shadow:0 5px 0 rgba(0,0,0,.18);min-height:64px}
+.lv b{display:flex;align-items:center;gap:8px;font:600 22px Fredoka,sans-serif}
+.lv small{display:block;color:var(--soft);font-weight:700;font-size:14px}
+.lv[aria-pressed=true]{border-color:var(--line);background:var(--sel);color:#22163a}
+.lv[aria-pressed=true] small{color:#4b3b2a}
+.dots{display:inline-flex;gap:3px}.dots i{width:9px;height:18px;border-radius:3px;background:currentColor;opacity:.25}.dots i.f{opacity:1}
+.cluebar .em.q{display:grid;place-items:center;width:clamp(44px,6vw,58px);aspect-ratio:1;border-radius:12px;background:var(--sel);color:#22163a;border:2px solid var(--line);font:700 clamp(26px,4vw,34px) Fredoka,sans-serif}
+.tool:disabled{opacity:.45}
 .flag{display:inline-flex;height:22px;border-radius:4px;overflow:hidden;vertical-align:-3px;margin-right:6px;border:1.5px solid rgba(0,0,0,.25)}
 .themes{display:grid;grid-template-columns:repeat(auto-fill,minmax(196px,1fr));gap:14px}
 .theme{background:var(--panel);border-radius:22px;padding:18px;box-shadow:0 6px 0 rgba(0,0,0,.18)}
@@ -122,7 +132,7 @@ header h2{font-size:clamp(20px,3vw,28px);flex:1;white-space:nowrap;overflow:hidd
 #toast{position:absolute;left:50%;top:84px;transform:translateX(-50%);background:#22163a;color:#fff;padding:10px 18px;border-radius:14px;font-weight:800;opacity:0;transition:opacity .2s;pointer-events:none;z-index:6}
 #toast.on{opacity:1}
 canvas#fx{position:absolute;inset:0;pointer-events:none;z-index:7}
-@media (max-width:620px){.langs{grid-template-columns:1fr}}
+@media (max-width:620px){.langs{grid-template-columns:1fr}.lv small{font-size:13px}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -133,6 +143,8 @@ canvas#fx{position:absolute;inset:0;pointer-events:none;z-index:7}
     <div class="tiles" id="logo"></div>
     <p class="lead" id="lead">Välj språk, välj ett tema och lös korsorden. Ju färre ledtrådar du tar, desto fler stjärnor!</p>
     <div class="langs" id="langs"></div>
+    <h3 class="lvh" id="lvh">Svårighet</h3>
+    <div class="levels" id="levels"></div>
     <div class="bar"><p class="total" id="total"></p>
       <button class="tool" id="vbtn"><svg class="i" viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.5 8.5a5 5 0 010 7M19 6a8.5 8.5 0 010 12"/></svg>Uppläsning</button></div>
     <div class="themes" id="themes"></div>
@@ -314,11 +326,113 @@ const THEMES=[
 🛝|gunga|Fram och tillbaka på lekplatsen|balançoire|On va en avant et en arrière au parc
 🧸|leka|Det gör barn hela dagen|jouer|Ce que font les enfants toute la journée`}
 ];
-THEMES.forEach(t=>t.items=t.d.trim().split('\n').map(l=>{const[e,sv,svc,fr,frc]=l.split('|');return{e,sv,svc,fr,frc}}));
+/* Svårare ord, används på Medel och Svår */
+const HARD={
+djur:`
+🦔|igelkott|Taggig och rullar ihop sig till en boll|hérisson|Il a des piquants et se roule en boule
+🐿️|ekorre|Samlar nötter uppe i träden|écureuil|Il cache des noisettes dans les arbres
+🐧|pingvin|Fågel som simmar men inte kan flyga|pingouin|Oiseau qui nage mais ne vole pas
+🦓|zebra|Randig häst från Afrika|zèbre|Cheval rayé d'Afrique
+🐙|bläckfisk|Har åtta armar och sprutar bläck|pieuvre|Elle a huit bras
+🦈|haj|Fisk med många vassa tänder|requin|Poisson aux dents pointues
+🐋|val|Det största djuret i havet|baleine|Le plus grand animal de la mer
+🦅|örn|Stor rovfågel med skarpa klor|aigle|Grand oiseau aux griffes puissantes
+🦀|krabba|Går i sidled på stranden|crabe|Il marche de côté sur la plage
+🐌|snigel|Långsam och bär ett skal|escargot|Lent, il porte une coquille
+🦆|anka|Simmar i dammen och säger kvack|canard|Il nage dans la mare et fait coin-coin
+🐞|nyckelpiga|Röd skalbagge med svarta prickar|coccinelle|Petite bête rouge à points noirs
+🦌|älg|Skogens konung, har stora horn|élan|Grand animal des forêts du Nord
+🐜|myra|Liten och stark, bor i en stack|fourmi|Petite et forte, elle vit en colonie
+🕷️|spindel|Har åtta ben och spinner nät|araignée|Elle a huit pattes et tisse une toile
+🦜|papegoja|Färgglad fågel som kan härma ord|perroquet|Oiseau coloré qui répète les mots
+🐪|kamel|Har puckel och bor i öknen|chameau|Il a des bosses et vit dans le désert
+🦩|flamingo|Rosa fågel som står på ett ben|flamant|Oiseau rose debout sur une patte`,
+mat:`
+🥒|gurka|Lång, grön och knaprig|concombre|Long, vert et croquant
+🧅|lök|Du gråter när du skär den|oignon|Il fait pleurer quand on le coupe
+🥦|broccoli|Ser ut som ett litet grönt träd|brocoli|Il ressemble à un petit arbre vert
+🍄|svamp|Plockas i skogen på hösten|champignon|On le cueille en forêt en automne
+🥞|pannkaka|Tunn och platt, äts med sylt|crêpe|Fine et plate, on la mange avec de la confiture
+🥐|giffel|Böjt bakverk till frukost|croissant|Viennoiserie du petit-déjeuner
+🍑|persika|Luden frukt med en stor kärna|pêche|Fruit doux avec un gros noyau
+🍍|ananas|Taggig frukt med en krona|ananas|Fruit qui porte une couronne
+🥑|avokado|Man gör guacamole av den|avocat|On en fait du guacamole
+🥜|jordnöt|Liten nöt i ett skal|cacahuète|Petite graine dans une coque
+🫐|blåbär|Litet blått bär i skogen|myrtille|Petite baie bleue des bois
+🍒|körsbär|Röda bär som sitter två och två|cerise|Petit fruit rouge avec une longue queue
+🥗|sallad|Gröna blad, ofta med dressing|salade|Des feuilles vertes avec de la sauce
+🍗|kyckling|Den unga hönan man äter|poulet|On le mange rôti le dimanche
+🍽️|middag|Dagens måltid på kvällen|dîner|Le repas du soir
+🧂|salt|Vitt och strös på maten|sel|Blanc, on en met sur les frites
+🍴|gaffel|Har taggar och man äter med den|fourchette|On mange avec, elle a des dents
+🥄|sked|Man äter soppa med den|cuillère|Pour manger la soupe`,
+skolan:`
+🔬|mikroskop|Gör små saker jättestora|microscope|Il rend les petites choses énormes
+🧪|experiment|Ett försök på NO-lektionen|expérience|On la fait en cours de sciences
+📐|gradskiva|Mäter vinklar|rapporteur|Il mesure les angles
+🧭|kompass|Visar var norr är|boussole|Elle indique le nord
+📓|häfte|Tunn bok att skriva i|cahier|On écrit dedans en classe
+🗓️|kalender|Visar dagar och månader|calendrier|Il montre les jours et les mois
+📎|gem|Håller ihop papper|trombone|Elle tient les feuilles ensemble
+📝|läxa|Skoluppgift man gör hemma|devoirs|Le travail à faire à la maison
+🌐|språk|Svenska och franska är …|langue|Le français en est une
+🧠|tänka|Det gör du med hjärnan|penser|Ce qu'on fait avec son cerveau
+❓|fråga|Slutar med ett frågetecken|question|Elle finit par un point d'interrogation
+💡|svar|Det du säger efter en fråga|réponse|Ce qu'on dit après une question
+📜|historia|Ämnet om hur det var förr|histoire|La matière qui parle du passé
+🏛️|museum|Där man tittar på gamla saker|musée|On y regarde des objets anciens
+🚌|buss|Stort fordon som tar många till skolan|autobus|Grand véhicule pour beaucoup de passagers
+🖋️|bläck|Det som finns inuti pennan|encre|Ce qu'il y a dans le stylo
+🧑‍🎓|elev|Den som går i skolan och lär sig|élève|Celui qui apprend à l'école
+🤔|gåta|En klurig fråga att lista ut|devinette|Une question rigolote à deviner`,
+natur:`
+🌌|galax|Miljarder stjärnor tillsammans|galaxie|Des milliards d'étoiles ensemble
+☄️|komet|Har en lång lysande svans|comète|Elle a une longue queue brillante
+🔭|teleskop|Man tittar på stjärnorna med det|télescope|Pour observer les étoiles
+🌪️|storm|Kraftig vind som river träd|tempête|Vent très fort qui casse les arbres
+🌫️|dimma|Moln alldeles nära marken|brouillard|Un nuage tout près du sol
+🏜️|öken|Torr och full av sand|désert|Sec et plein de sable
+🏔️|glaciär|Flod av is uppe i bergen|glacier|Rivière de glace dans la montagne
+🌿|gräs|Grönt och växer på ängen|herbe|Verte, elle pousse dans le pré
+🌻|solros|Hög gul blomma som följer solen|tournesol|Grande fleur jaune qui suit le soleil
+🌴|palm|Träd på tropiska stränder|palmier|Arbre des plages tropicales
+🌄|gryning|När dagen precis börjar|aube|Le tout début du jour
+🌡️|termometer|Visar hur varmt det är|thermomètre|Il indique la température
+🌈|regnbåge|Färgglad båge efter regnet|arc-en-ciel|Arc de couleurs après la pluie
+🪸|korall|Färgglad i havet, men är ett djur|corail|Coloré, il vit au fond de la mer
+⛈️|åska|Mullrar på himlen|tonnerre|Il gronde dans le ciel
+🛰️|satellit|Snurrar runt jorden i rymden|satellite|Il tourne autour de la Terre
+🐚|snäcka|Hittas på stranden, du hör havet i den|coquillage|On le ramasse sur la plage
+🌰|ekollon|Ekens frukt|gland|Le fruit du chêne`,
+sport:`
+🏒|ishockey|Klubba och puck på isen|hockey|Sport avec une crosse et un palet
+🤺|fäktning|Sport med svärd och mask|escrime|Sport avec une épée et un masque
+🧘|yoga|Lugn träning där man stretchar|yoga|Gymnastique calme et souple
+🏄|surfa|Åka på vågorna med en bräda|surfer|Glisser sur les vagues
+🛶|kanot|Smal båt som man paddlar|canoë|Bateau qu'on fait avancer à la pagaie
+⛳|golf|Liten boll ska i ett hål på gräset|golf|Petite balle à mettre dans un trou
+🏸|badminton|Man slår en fjäderboll över nätet|badminton|On frappe un volant par-dessus le filet
+🥋|judo|Kampsport med dräkt och bälte|judo|Sport de combat avec une ceinture
+🏁|tävling|Man tävlar mot andra|compétition|On y participe pour gagner
+🧑‍⚖️|domare|Blåser i visselpipan vid fel|arbitre|Il siffle les fautes
+📣|publik|Folk som tittar och hejar|public|Les gens qui regardent et encouragent
+🎽|tröja|Laget har likadana|maillot|Tous les joueurs de l'équipe ont le même
+🥈|silver|Andraplatsens medalj|argent|La médaille du deuxième
+🏟️|arena|Stor byggnad för matcher|stade|Grand lieu pour les matchs
+🎯|sikta|Försöka träffa mitt i prick|viser|Essayer de toucher le centre
+🤿|dyka|Simma under vattnet|plonger|Nager sous l'eau
+🥉|brons|Tredjeplatsens medalj|bronze|La médaille du troisième
+🤸|kullerbytta|Rulla runt på mattan|roulade|Tourner en boule sur le tapis`};
+const parse=s=>s.trim().split('\n').map(l=>{const[e,sv,svc,fr,frc]=l.split('|');return{e,sv,svc,fr,frc}});
+THEMES.forEach(t=>{t.items=parse(t.d);t.hard=parse(HARD[t.id])});
+const LEVELS=[
+ {sv:'Lätt',fr:'Facile',dsv:'Bilder som ledtråd · 8 ord',dfr:'Avec images · 8 mots',easy:8,hard:0,pics:true,hints:Infinity,R:11,C:13},
+ {sv:'Medel',fr:'Moyen',dsv:'Inga bilder · 10 ord',dfr:'Sans images · 10 mots',easy:6,hard:4,pics:false,hints:Infinity,R:11,C:14},
+ {sv:'Svår',fr:'Difficile',dsv:'Svåra ord · 10 ord · 3 ledtrådar',dfr:'Mots difficiles · 10 mots · 3 indices',easy:4,hard:6,pics:false,hints:3,R:12,C:15}];
 
 const UI={
- sv:{logo:'KORSORD',lead:'Välj språk, välj ett tema och lös korsorden. Ju färre ledtrådar du tar, desto fler stjärnor!',across:'Vågrätt',down:'Lodrätt',letters:'bokstäver',hint:'Visa bokstav',check:'Kolla',done:'Snyggt jobbat!',next:'Nästa korsord',home:'Alla teman',stars:'stjärnor',noErr:'Inga fel hittills!',errs:n=>n+(n==1?' fel – försök igen!':' fel – försök igen!'),pick:'Tryck på en ruta först',learned:'Orden i korsordet',lang:'sv-SE',total:(a,b)=>`★ ${a} av ${b} stjärnor`,txt:n=>n==3?'Utan en enda ledtråd!':n==2?'Bara några få ledtrådar!':'Klart! Prova igen utan ledtrådar.'},
- fr:{logo:'MOTS CROISÉS',lead:'Choisis un thème et remplis la grille. Moins tu prends d\'indices, plus tu gagnes d\'étoiles !',across:'Horizontal',down:'Vertical',letters:'lettres',hint:'Une lettre',check:'Vérifier',done:'Bravo !',next:'Grille suivante',home:'Tous les thèmes',stars:'étoiles',noErr:'Aucune erreur !',errs:n=>n+(n==1?' erreur, essaie encore !':' erreurs, essaie encore !'),pick:'Touche une case d\'abord',learned:'Les mots de la grille',lang:'fr-FR',total:(a,b)=>`★ ${a} étoiles sur ${b}`,txt:n=>n==3?'Sans aucun indice !':n==2?'Avec très peu d\'indices !':'Terminé ! Rejoue sans indices.'}
+ sv:{logo:'KORSORD',lead:'Välj språk, välj ett tema och lös korsorden. Ju färre ledtrådar du tar, desto fler stjärnor!',across:'Vågrätt',down:'Lodrätt',letters:'bokstäver',hint:'Visa bokstav',check:'Kolla',done:'Snyggt jobbat!',next:'Nästa korsord',home:'Alla teman',stars:'stjärnor',noErr:'Inga fel hittills!',errs:n=>n+(n==1?' fel – försök igen!':' fel – försök igen!'),pick:'Tryck på en ruta först',lvh:'Svårighet',noHints:'Inga ledtrådar kvar – du klarar det!',learned:'Orden i korsordet',lang:'sv-SE',total:(a,b)=>`★ ${a} av ${b} stjärnor`,txt:n=>n==3?'Utan en enda ledtråd!':n==2?'Bara några få ledtrådar!':'Klart! Prova igen utan ledtrådar.'},
+ fr:{logo:'MOTS CROISÉS',lead:'Choisis un thème et remplis la grille. Moins tu prends d\'indices, plus tu gagnes d\'étoiles !',across:'Horizontal',down:'Vertical',letters:'lettres',hint:'Une lettre',check:'Vérifier',done:'Bravo !',next:'Grille suivante',home:'Tous les thèmes',stars:'étoiles',noErr:'Aucune erreur !',errs:n=>n+(n==1?' erreur, essaie encore !':' erreurs, essaie encore !'),pick:'Touche une case d\'abord',lvh:'Difficulté',noHints:'Plus d\'indices, tu peux le faire !',learned:'Les mots de la grille',lang:'fr-FR',total:(a,b)=>`★ ${a} étoiles sur ${b}`,txt:n=>n==3?'Sans aucun indice !':n==2?'Avec très peu d\'indices !':'Terminé ! Rejoue sans indices.'}
 };
 const MODES=[
  {id:'sv',ui:'sv',name:'Svenska',sub:'Korsord på svenska',flag:'se',key:'sv'},
@@ -341,7 +455,7 @@ const norm=(w,k)=>k==='sv'?[...w.toUpperCase()].filter(c=>/[A-ZÅÄÖ]/.test(c))
 const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 
 /* ---------- korsordsgenerator ---------- */
-function generate(words,seed){
+function generate(words,seed,L){
  let best=null;
  for(let t=0;t<400;t++){
   const r=rng(seed+t*7919);
@@ -355,7 +469,7 @@ function generate(words,seed){
     if(cell){if(cell.ch!==a[i]||cell[d])return -1;x++}
     else if(cells.has((rr+dc)+','+(cc+dr))||cells.has((rr-dc)+','+(cc-dr)))return -1}
    const nb={r0:Math.min(b.r0,row),c0:Math.min(b.c0,col),r1:Math.max(b.r1,row+dr*(n-1)),c1:Math.max(b.c1,col+dc*(n-1))};
-   if(nb.r1-nb.r0>11||nb.c1-nb.c0>13)return -1;
+   if(nb.r1-nb.r0>L.R||nb.c1-nb.c0>L.C)return -1;
    return x?x*10-((nb.r1-nb.r0+1)*(nb.c1-nb.c0+1))/12+r():-1};
   const put=(w,row,col,d)=>{const dr=d?1:0,dc=d?0:1;
    w.a.forEach((ch,i)=>{const k=(row+dr*i)+','+(col+dc*i);const cell=cells.get(k)||{ch};cell[d]=1;cells.set(k,cell)});
@@ -391,12 +505,12 @@ function generate(words,seed){
 /* Delar temats ord i 3 korsord; byter blandning tills alla ord får plats */
 const cache={};
 function makePuzzle(mode,ti,pi){
- const th=THEMES[ti],key=mode+ti;
+ const th=THEMES[ti],L=LEVELS[level],key=mode+ti+':'+level,per=L.easy+L.hard,lv=level?':L'+level:'';
  if(!cache[key]){let best=null;
-  for(let s=0;s<20;s++){const items=shuffle(th.items,rng(hash(th.id+(s?':'+mode+s:''))));
-   const ps=[0,1,2].map(p=>generate(wordsFor(mode,items.slice(p*PER,p*PER+PER)),hash(mode+th.id+p)));
+  for(let s=0;s<20;s++){const items=shuffle(th.items,rng(hash(th.id+(s?':'+mode+s+lv:'')))),hard=shuffle(th.hard,rng(hash(th.id+':h'+s)));
+   const ps=[0,1,2].map(p=>generate(wordsFor(mode,[...items.slice(p*L.easy,(p+1)*L.easy),...hard.slice(p*L.hard,(p+1)*L.hard)]),hash(mode+th.id+p+lv),L));
    const n=ps.reduce((a,p)=>a+p.words.length,0);
-   if(!best||n>best.n)best={n,ps};if(n===NPZ*PER)break}
+   if(!best||n>best.n)best={n,ps};if(n===NPZ*per)break}
   cache[key]=best.ps}
  return cache[key][pi];
 }
@@ -434,9 +548,12 @@ const speak=(text,lang)=>{try{if(!SS)return;hookVoices();if(!voices.length)loadV
 
 /* ---------- tillstånd ---------- */
 let mode=store.get('kx-mode','sv');
+let level=+store.get('kx-level',0)||0;
 let ti=0,pi=0,P=null,S=null,cw=0,cur=null,solvedSet=new Set();
 const ui=()=>UI[MODES.find(m=>m.id===mode).ui];
-const starKey=(m,t,p)=>m+':'+THEMES[t].id+':'+p;
+const starKey=(m,t,p)=>m+':'+THEMES[t].id+':'+p+(level?':L'+level:'');
+const lvName=i=>MODES.find(m=>m.id===mode).ui==='fr'?LEVELS[i].fr:LEVELS[i].sv;
+const pics=()=>LEVELS[level].pics;
 const stars=store.get('kx-stars',{});
 
 /* ---------- hem ---------- */
@@ -446,6 +563,8 @@ function renderHome(){
  $('logo').innerHTML=(mode==='gl'?'GLOSOR':u.logo).split('').map(c=>c===' '?'<span class="gap"></span>':`<span>${esc(c)}</span>`).join('');
  $('lead').textContent=mode==='gl'?'Här står ordet på svenska – skriv det på franska i korsordet. Tryck på högtalaren för att höra uttalet.':u.lead;
  $('langs').innerHTML=MODES.map(m=>`<button class="lang" data-m="${m.id}" aria-pressed="${m.id===mode}"><b>${m.flag==='sefr'?'':'<span class="flag">'+FLAGS[m.flag]+'</span>'}${m.name}</b><small>${m.flag==='sefr'?FLAGS.sefr+' ':''}${esc(m.sub)}</small></button>`).join('');
+ $('lvh').textContent=ui().lvh;
+ $('levels').innerHTML=LEVELS.map((L,i)=>`<button class="lv" data-l="${i}" aria-pressed="${i===level}"><b><span class="dots">${[0,1,2].map(j=>`<i class="${j<=i?'f':''}"></i>`).join('')}</span>${esc(lvName(i))}</b><small>${esc(MODES.find(m=>m.id===mode).ui==='fr'?L.dfr:L.dsv)}</small></button>`).join('');
  let got=0;
  $('themes').innerHTML=THEMES.map((t,i)=>`<div class="theme"><div class="em">${t.e}</div><h3>${esc(mode==='fr'?t.fr:t.sv)}</h3><div class="pz">${
   [0,1,2].map(p=>{const s=stars[starKey(mode,i,p)]||0;got+=s;return`<button data-t="${i}" data-p="${p}" class="${s?'done':''}">${p+1}<span class="st">${'★'.repeat(s)}${'☆'.repeat(3-s)}</span></button>`}).join('')
@@ -453,6 +572,7 @@ function renderHome(){
  $('total').textContent=u.total(got,THEMES.length*NPZ*3);
 }
 $('langs').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(!b)return;mode=b.dataset.m;store.set('kx-mode',mode);renderHome()});
+$('levels').addEventListener('click',e=>{const b=e.target.closest('[data-l]');if(!b)return;level=+b.dataset.l;store.set('kx-level',level);renderHome()});
 $('themes').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(!b)return;open(+b.dataset.t,+b.dataset.p)});
 
 /* ---------- spel ---------- */
@@ -463,8 +583,8 @@ function open(t,p){
  solvedSet=new Set(P.words.map((w,i)=>i).filter(i=>isSolved(i)));
  if(solvedSet.size===P.words.length)S={f:{},rev:{},hints:0},solvedSet=new Set();
  const u=ui(),th=THEMES[ti];
- $('ptitle').textContent=(mode==='fr'?th.fr:th.sv)+' '+(pi+1);
- $('hintl').textContent=u.hint;$('checkl').textContent=u.check;
+ $('ptitle').textContent=(mode==='fr'?th.fr:th.sv)+' '+(pi+1)+' · '+lvName(level);
+ hintLabel();$('checkl').textContent=u.check;
  const b=$('board');b.style.setProperty('--w',P.W);
  let h='';
  for(let r=0;r<P.H;r++)for(let c=0;c<P.W;c++){const k=r+','+c,cell=P.cells.get(k);
@@ -487,12 +607,12 @@ function refresh(){
   el.lastChild.textContent=S.f[k]||'';
   el.classList.toggle('w',inW.has(k));el.classList.toggle('cur',k===cur);
   el.classList.toggle('ok',P.cells.get(k).ws.some(i=>solvedSet.has(i)));el.classList.toggle('rev',!!S.rev[k])}
- $('cem').textContent=w.e;
+ const sp=pics()||solvedSet.has(cw);$('cem').textContent=sp?w.e:'?';$('cem').classList.toggle('q',!sp);
  $('cmain').textContent=mode==='gl'?w.sv:w.clue;
  $('csub').textContent=`${w.n} ${w.d?u.down:u.across} · ${w.a.length} ${u.letters}`+(mode==='gl'?' · på franska':'');
  $('prog').textContent=`${solvedSet.size} / ${P.words.length}`;
  $('list').innerHTML=[0,1].map(d=>`<h3>${d?u.down:u.across}</h3>`+P.order.filter(i=>P.words[i].d===d).map(i=>{const x=P.words[i];
-  return`<button data-w="${i}" class="${i===cw?'on':''} ${solvedSet.has(i)?'ok':''}"><b>${x.n}</b><span>${x.e}</span><span>${esc(mode==='gl'?x.sv:x.clue)}</span></button>`}).join('')).join('');
+  return`<button data-w="${i}" class="${i===cw?'on':''} ${solvedSet.has(i)?'ok':''}"><b>${x.n}</b><span>${pics()||solvedSet.has(i)?x.e:''}</span><span>${esc(mode==='gl'?x.sv:x.clue)}</span></button>`}).join('')).join('');
 }
 function selectWord(i,k){cw=i;const w=P.words[i];cur=k||w.cells.find(c=>!S.f[c]&&!locked(c))||w.cells.find(c=>!locked(c))||w.cells[0];refresh()}
 function tapCell(k){
@@ -527,9 +647,11 @@ function del(){
  else{const prev=w.cells.slice(0,idx).reverse().find(c=>!locked(c));if(prev){cur=prev;delete S.f[prev]}}
  store.set(saveKey(),S);refresh();
 }
+function hintLabel(){const max=LEVELS[level].hints,left=max-S.hints;$('hintl').textContent=ui().hint+(isFinite(max)?` (${Math.max(left,0)})`:'');$('hint').disabled=isFinite(max)&&left<=0}
 function hint(){
+ if(S.hints>=LEVELS[level].hints){toast(ui().noHints);return}
  if(!cur||locked(cur)){const c=P.words[cw].cells.find(c=>!locked(c)&&S.f[c]!==P.cells.get(c).ch);if(!c)return;cur=c}
- S.f[cur]=P.cells.get(cur).ch;S.rev[cur]=1;S.hints++;
+ S.f[cur]=P.cells.get(cur).ch;S.rev[cur]=1;S.hints++;hintLabel();
  const k=cur,w=P.words[cw],after=w.cells.slice(w.cells.indexOf(k)+1);
  cur=after.find(c=>!S.f[c]&&!locked(c))||cur;afterChange(k);
 }
@@ -541,7 +663,7 @@ function check(){
 let tt;function toast(t){const el=$('toast');el.textContent=t;el.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>el.classList.remove('on'),1600)}
 
 function finish(){
- const u=ui(),n=S.hints===0?3:S.hints<=3?2:1,key=starKey(mode,ti,pi);
+ const u=ui(),n=S.hints===0?3:S.hints<=(level===2?1:3)?2:1,key=starKey(mode,ti,pi);
  stars[key]=Math.max(stars[key]||0,n);store.set('kx-stars',stars);
  const star=f=>`<svg viewBox="0 0 24 24"><path d="M12 2.5l2.9 6 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.2 1.3-6.6-4.9-4.6 6.6-.8z" fill="${f?'#ffc21a':'none'}" stroke="#22163a" stroke-width="1.6" stroke-linejoin="round"/></svg>`;
  $('dtitle').textContent=u.done;
